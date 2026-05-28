@@ -1,0 +1,7 @@
+build/
+.DS_Store
+*.swp
+xcuserdata/
+.swiftpm/
+.build/
+.claude/
