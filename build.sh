@@ -27,8 +27,19 @@ swiftc \
 
 cp Info.plist "$CONTENTS/Info.plist"
 
-# Ad-hoc code sign so Gatekeeper/launch services are happy.
-codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null
+# Strip any lingering extended attributes, then ad-hoc code sign.
+xattr -cr "$APP_BUNDLE" 2>/dev/null || true
+codesign --force --deep --sign - --options runtime --timestamp=none "$APP_BUNDLE" >/dev/null
+
+# Verify the signature looks valid before we ship it.
+codesign --verify --deep --strict "$APP_BUNDLE"
+
+# Package with `ditto` (Apple's recommended way to zip .app bundles —
+# preserves the resource fork / signature metadata that `zip` can drop).
+ZIP_PATH="$BUILD_DIR/$APP_NAME.zip"
+rm -f "$ZIP_PATH"
+ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$ZIP_PATH"
 
 echo "Built: $APP_BUNDLE"
+echo "Zipped: $ZIP_PATH"
 echo "Launch with: open \"$APP_BUNDLE\""
