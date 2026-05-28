@@ -10,11 +10,43 @@ APP_BUNDLE="$BUILD_DIR/$DISPLAY_NAME.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
+VENDOR_DIR="vendor"
+
+# --- Vendored ffmpeg / ffprobe (static arm64 builds) -------------------------
+# Cached in ./vendor/ across builds. Downloaded once, then reused.
+FFMPEG_URL="https://www.osxexperts.net/ffmpeg711arm.zip"
+FFPROBE_URL="https://www.osxexperts.net/ffprobe711arm.zip"
+
+mkdir -p "$VENDOR_DIR"
+
+download_binary() {
+    local name="$1"
+    local url="$2"
+    local target="$VENDOR_DIR/$name"
+    if [ -x "$target" ]; then
+        return
+    fi
+    echo "Downloading $name (static arm64)…"
+    local zip="$VENDOR_DIR/$name.zip"
+    curl -sSL --fail "$url" -o "$zip"
+    unzip -q -o "$zip" -d "$VENDOR_DIR"
+    rm -f "$zip"
+    chmod +x "$target"
+}
+
+download_binary ffmpeg  "$FFMPEG_URL"
+download_binary ffprobe "$FFPROBE_URL"
 
 echo "Building $APP_NAME…"
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS" "$RESOURCES"
+
+# Embed the vendored binaries inside the .app so end users don't need
+# Homebrew or any other system install.
+cp "$VENDOR_DIR/ffmpeg"  "$RESOURCES/ffmpeg"
+cp "$VENDOR_DIR/ffprobe" "$RESOURCES/ffprobe"
+chmod +x "$RESOURCES/ffmpeg" "$RESOURCES/ffprobe"
 
 swiftc \
     -O \

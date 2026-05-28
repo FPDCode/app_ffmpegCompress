@@ -299,6 +299,20 @@ final class CompressionManager: ObservableObject {
     // MARK: - Helpers
 
     nonisolated private static func locate(_ name: String) -> URL? {
+        // 1) Prefer the binary bundled inside the .app — works offline,
+        //    no Homebrew dependency.
+        if let bundled = Bundle.main.url(forAuxiliaryExecutable: name),
+           FileManager.default.isExecutableFile(atPath: bundled.path) {
+            return bundled
+        }
+        if let resources = Bundle.main.resourceURL {
+            let candidate = resources.appendingPathComponent(name)
+            if FileManager.default.isExecutableFile(atPath: candidate.path) {
+                return candidate
+            }
+        }
+
+        // 2) Fall back to a system install (Homebrew, MacPorts, etc.).
         let candidates = [
             "/opt/homebrew/bin/\(name)",
             "/usr/local/bin/\(name)",
